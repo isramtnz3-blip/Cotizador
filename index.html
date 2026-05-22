@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1"/>
+<meta name="theme-color" content="#2AACA0"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-title" content="Cotizador"/>
+<link rel="manifest" href="manifest.json"/>
+<title>Cotizador — Sílices de México</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{--teal:#2AACA0;--teal-d:#1A7A75;--teal-dd:#0D4D4A;--teal-l:#E0F5F4;--teal-ll:#f0fafa;--border:#c5ecea}
+html,body{height:100%;overflow:hidden}
+body{font-family:'DM Sans',sans-serif;background:var(--teal-ll);color:#111;display:flex;flex-direction:column}
+.topbar{background:linear-gradient(135deg,var(--teal-d),var(--teal));padding:14px 18px 12px;display:flex;align-items:center;gap:12px;box-shadow:0 2px 12px rgba(0,0,0,.15);flex-shrink:0}
+.topbar svg{width:38px;height:38px;flex-shrink:0}
+.topbar h1{font-family:'DM Serif Display',serif;font-size:17px;color:white;font-weight:400;line-height:1.2}
+.topbar p{font-size:10px;color:rgba(255,255,255,.75);letter-spacing:.08em;text-transform:uppercase;margin-top:1px}
+.steps-bar{background:white;display:flex;padding:10px 14px;gap:8px;border-bottom:1px solid var(--border);flex-shrink:0;overflow-x:auto;scrollbar-width:none}
+.steps-bar::-webkit-scrollbar{display:none}
+.pill{padding:6px 16px;border-radius:20px;border:none;font-family:inherit;font-weight:600;font-size:12px;white-space:nowrap;cursor:pointer;background:rgba(42,172,160,.1);color:var(--teal);transition:all .2s;flex-shrink:0}
+.pill.active{background:var(--teal);color:white}
+.scroll-area{flex:1;overflow-y:auto;padding:16px 14px 110px;-webkit-overflow-scrolling:touch}
+.card{background:white;border-radius:14px;padding:18px 16px;margin-bottom:14px;box-shadow:0 2px 12px rgba(42,172,160,.08);border:1px solid rgba(42,172,160,.1)}
+.card h2{font-family:'DM Serif Display',serif;font-size:16px;color:var(--teal-d);font-weight:400;margin-bottom:16px}
+.field{margin-bottom:13px}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:13px}
+.lbl{display:block;font-size:10.5px;font-weight:700;color:var(--teal-d);text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px}
+input,select,textarea{width:100%;padding:10px 12px;border-radius:9px;border:1.5px solid var(--border);font-size:14px;font-family:inherit;background:#fafffe;color:#111;outline:none;transition:border .2s;-webkit-appearance:none;appearance:none}
+input:focus,select:focus{border-color:var(--teal);background:white}
+select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%232AACA0' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:32px}
+.partida{background:var(--teal-ll);border:1px solid rgba(42,172,160,.18);border-radius:12px;padding:14px;margin-bottom:12px;position:relative}
+.partida-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.partida-num{font-size:11px;font-weight:700;color:var(--teal);text-transform:uppercase;letter-spacing:.06em}
+.btn-remove{background:rgba(220,60,60,.1);border:none;border-radius:6px;padding:5px 12px;color:#cc3333;cursor:pointer;font-size:12px;font-weight:600;font-family:inherit}
+.p-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.p-full{grid-column:span 2}
+.importe-tag{text-align:right;font-size:13px;font-weight:700;color:var(--teal-d);margin-top:8px}
+.totals-box{background:var(--teal-ll);border-radius:10px;overflow:hidden;margin-bottom:16px}
+.totals-row{display:flex;justify-content:space-between;padding:8px 14px;font-size:13px;border-bottom:1px solid rgba(42,172,160,.1)}
+.totals-row:last-child{border:none;background:var(--teal-l);font-weight:700;font-size:15px;color:var(--teal-d)}
+.summary-box{background:var(--teal-l);border-radius:10px;padding:14px 16px;margin-bottom:14px}
+.summary-name{font-size:16px;font-weight:700;color:var(--teal-d);margin-bottom:8px}
+.summary-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;font-size:12px;color:#444}
+.summary-grid b{color:var(--teal-d)}
+.items-table{width:100%;border-collapse:collapse;font-size:11px;margin-bottom:14px}
+.items-table th{background:var(--teal);color:white;padding:7px 4px;text-align:center;font-size:10px;font-weight:600}
+.items-table td{padding:6px 4px;text-align:center;border-bottom:1px solid #e8f5f4;color:#222}
+.items-table tr:nth-child(even) td{background:#f5fffe}
+.bottom-bar{position:fixed;bottom:0;left:0;right:0;background:white;padding:12px 16px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:10px;box-shadow:0 -4px 16px rgba(0,0,0,.08);z-index:100}
+.btn-back{padding:11px 18px;border-radius:10px;border:1.5px solid var(--teal);background:transparent;color:var(--teal);font-weight:600;font-size:14px;cursor:pointer;font-family:inherit}
+.btn-next{padding:11px 0;border-radius:10px;border:none;background:linear-gradient(135deg,var(--teal),var(--teal-d));color:white;font-weight:700;font-size:14px;cursor:pointer;font-family:inherit;flex:1;max-width:220px}
+.btn-pdf{padding:12px 0;border-radius:10px;border:none;background:linear-gradient(135deg,var(--teal),var(--teal-d));color:white;font-weight:700;font-size:14px;cursor:pointer;font-family:inherit;flex:1;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 3px 12px rgba(42,172,160,.35)}
+.btn-pdf:disabled{background:#bbb;box-shadow:none;cursor:not-allowed}
+.btn-add{width:100%;padding:11px;border-radius:9px;border:1.5px dashed var(--teal);background:transparent;color:var(--teal);font-weight:600;font-size:14px;cursor:pointer;font-family:inherit;margin-bottom:14px}
+.spinner{width:16px;height:16px;border:2px solid rgba(255,255,255,.3);border-top-color:white;border-radius:50%;animation:spin .7s linear infinite;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#222;color:white;padding:10px 22px;border-radius:20px;font-size:13px;font-weight:600;z-index:999;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1}
+.section{display:none}.section.active{display:block}
+textarea{resize:none;height:60px}
+#loading-overlay{position:fixed;inset:0;background:rgba(255,255,255,.9);z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;font-size:15px;font-weight:600;color:var(--teal-d)}
+#loading-overlay .big-spin{width:48px;height:48px;border:4px solid rgba(42,172,160,.2);border-top-color:var(--teal);border-radius:50%;animation:spin .8s linear infinite}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <svg viewBox="0 0 100 100">
+    <circle cx="38" cy="50" r="36" fill="#1A7A75" opacity=".9"/>
+    <circle cx="38" cy="50" r="26" fill="#2AACA0" opacity=".85"/>
+    <circle cx="38" cy="50" r="17" fill="#111" opacity=".9"/>
+    <circle cx="38" cy="50" r="10" fill="#2AACA0" opacity=".7"/>
+    <circle cx="38" cy="50" r="5"  fill="white" opacity=".9"/>
+    <circle cx="72" cy="38" r="3.5" fill="#2AACA0"/>
+    <circle cx="72" cy="47" r="3.5" fill="#5ECCC6"/>
+    <circle cx="72" cy="56" r="3.5" fill="#A8E8E4"/>
+    <circle cx="72" cy="65" r="3.5" fill="#ccc"/>
+    <text x="29" y="54" font-family="serif" font-weight="bold" font-size="14" fill="white" text-anchor="middle">sm</text>
+  </svg>
+  <div>
+    <h1>Sílices de México</h1>
+    <p>Generador de Cotizaciones</p>
+  </div>
+</div>
+
+<div class="steps-bar">
+  <button class="pill active" onclick="goStep(1)" id="pill1">1 · Cliente</button>
+  <button class="pill" onclick="goStep(2)" id="pill2">2 · Productos</button>
+  <button class="pill" onclick="goStep(3)" id="pill3">3 · Resumen</button>
+</div>
+
+<div class="scroll-area">
+
+  <!-- STEP 1 -->
+  <div class="section active" id="s1">
+    <div class="card">
+      <h2>🏢 Datos del Cliente</h2>
+      <div class="field">
+        <label class="lbl">Cliente / Empresa *</label>
+        <input type="text" id="cliente" placeholder="Ej. Cruz Azul" autocomplete="organization"/>
+      </div>
+      <div class="field-row">
+        <div><label class="lbl">Contacto *</label><input type="text" id="contacto" placeholder="Nombre"/></div>
+        <div><label class="lbl">Teléfono</label><input type="tel" id="telefono" placeholder="10 dígitos"/></div>
+      </div>
+      <div class="field">
+        <label class="lbl">Email</label>
+        <input type="email" id="email" placeholder="correo@ejemplo.com"/>
+      </div>
+      <div class="field">
+        <label class="lbl">Dirección</label>
+        <input type="text" id="direccion" placeholder="Opcional"/>
+      </div>
+      <div class="field-row">
+        <div><label class="lbl">Ciudad de entrega</label><input type="text" id="cdEntrega" placeholder="Ej. CDMX"/></div>
+        <div><label class="lbl">Fecha</label><input type="date" id="fecha"/></div>
+      </div>
+      <div class="field">
+        <label class="lbl">Tipo de pago</label>
+        <select id="tPago">
+          <option>CONTADO</option>
+          <option>CRÉDITO 15 DÍAS</option>
+          <option>CRÉDITO 30 DÍAS</option>
+          <option>TRANSFERENCIA</option>
+          <option>CHEQUE</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 2 -->
+  <div class="section" id="s2">
+    <div class="card">
+      <h2>📦 Productos / Partidas</h2>
+      <div id="partidas-container"></div>
+      <button class="btn-add" onclick="addPartida()">+ Agregar partida</button>
+      <div class="field-row">
+        <div><label class="lbl">Descuento (%)</label><input type="number" id="descuento" value="0" min="0" max="100"/></div>
+        <div><label class="lbl">Elaboró</label><input type="text" id="elaboro" value="C.P.C."/></div>
+      </div>
+      <div class="field">
+        <label class="lbl">Notas</label>
+        <textarea id="notas">MATERIAL EN SACOS DE 50 KGS.</textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 3 -->
+  <div class="section" id="s3">
+    <div class="card">
+      <h2>📋 Resumen</h2>
+      <div id="summary-content"></div>
+    </div>
+  </div>
+
+</div>
+
+<div class="bottom-bar">
+  <button class="btn-back" id="btn-back" onclick="prevStep()" style="display:none">← Atrás</button>
+  <button class="btn-next" id="btn-next" onclick="nextStep()">Siguiente →</button>
+  <button class="btn-pdf"  id="btn-pdf"  onclick="makePDF()"  style="display:none">⬇ Descargar PDF</button>
+</div>
+
+<div id="loading-overlay" style="display:none">
+  <div class="big-spin"></div>
+  <span>Generando PDF…</span>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ─────────────────────────────────────────────────────────────────────────────
+// STATE
+// ─────────────────────────────────────────────────────────────────────────────
+let currentStep = 1;
+let partidas = [];
+let pidCount  = 0;
+
+document.getElementById('fecha').value = new Date().toISOString().split('T')[0];
+
+// ─────────────────────────────────────────────────────────────────────────────
+// LOAD jsPDF dynamically and keep retrying
+// ─────────────────────────────────────────────────────────────────────────────
+function loadJsPDF(cb) {
+  if (window.jspdf && window.jspdf.jsPDF) { cb(); return; }
+  var s = document.createElement('script');
+  s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+  s.onload = function() {
+    if (window.jspdf && window.jspdf.jsPDF) cb();
+    else setTimeout(function(){ loadJsPDF(cb); }, 500);
+  };
+  s.onerror = function() {
+    // Try alternate CDN
+    var s2 = document.createElement('script');
+    s2.src = 'https://unpkg.com/jspdf@2.5.1/dist/jspdf.umd.min.js';
+    s2.onload = function(){ cb(); };
+    document.head.appendChild(s2);
+  };
+  document.head.appendChild(s);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// NAVIGATION
+// ─────────────────────────────────────────────────────────────────────────────
+function goStep(n) {
+  if (n === 3) buildSummary();
+  document.querySelectorAll('.section').forEach(function(s){ s.classList.remove('active'); });
+  document.querySelectorAll('.pill').forEach(function(p){ p.classList.remove('active'); });
+  document.getElementById('s'+n).classList.add('active');
+  document.getElementById('pill'+n).classList.add('active');
+  currentStep = n;
+  updateBar();
+  document.querySelector('.scroll-area').scrollTop = 0;
+}
+
+function nextStep() {
+  if (currentStep === 1 && !document.getElementById('cliente').value.trim()) {
+    showToast('⚠ Ingresa el nombre del cliente'); return;
+  }
+  if (currentStep === 2 && !validItems().length) {
+    showToast('⚠ Agrega al menos un producto completo'); return;
+  }
+  if (currentStep < 3) goStep(currentStep + 1);
+}
+
+function prevStep() { if (currentStep > 1) goStep(currentStep - 1); }
+
+function updateBar() {
+  document.getElementById('btn-back').style.display = currentStep > 1 ? 'block' : 'none';
+  document.getElementById('btn-next').style.display = currentStep < 3 ? 'block' : 'none';
+  document.getElementById('btn-pdf').style.display  = currentStep === 3 ? 'flex'  : 'none';
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// PARTIDAS
+// ─────────────────────────────────────────────────────────────────────────────
+function addPartida() {
+  pidCount++;
+  partidas.push({ id: pidCount, malla:'', descripcion:'', cantidad:'', unidad:'TONELADAS', precio:'' });
+  renderPartidas();
+}
+
+function removePartida(idx) {
+  partidas.splice(idx, 1);
+  renderPartidas();
+}
+
+function updatePartida(idx, key, val) {
+  partidas[idx][key] = val;
+  var p = partidas[idx];
+  var tag = document.getElementById('imp-'+idx);
+  if (p.cantidad && p.precio) {
+    var imp = fmt(parseFloat(p.cantidad) * parseFloat(p.precio));
+    if (tag) tag.textContent = 'Importe: ' + imp;
+  } else {
+    if (tag) tag.textContent = '';
+  }
+}
+
+function renderPartidas() {
+  var c = document.getElementById('partidas-container');
+  c.innerHTML = '';
+  partidas.forEach(function(p, idx) {
+    var d = document.createElement('div');
+    d.className = 'partida';
+    var imp = (p.cantidad && p.precio)
+      ? '<div class="importe-tag" id="imp-'+idx+'">Importe: '+fmt(parseFloat(p.cantidad)*parseFloat(p.precio))+'</div>'
+      : '<div class="importe-tag" id="imp-'+idx+'"></div>';
+    d.innerHTML =
+      '<div class="partida-hdr">' +
+        '<span class="partida-num">Partida '+(idx+1)+'</span>' +
+        (partidas.length > 1 ? '<button class="btn-remove" onclick="removePartida('+idx+')">✕ Quitar</button>' : '') +
+      '</div>' +
+      '<div class="p-grid">' +
+        '<div class="p-full"><label class="lbl">Descripción *</label>' +
+          '<input type="text" value="'+esc(p.descripcion)+'" placeholder="Ej. Arena Sílica" oninput="updatePartida('+idx+',\'descripcion\',this.value)"/></div>' +
+        '<div><label class="lbl">Malla</label>' +
+          '<input type="text" value="'+esc(p.malla)+'" placeholder="16/30" oninput="updatePartida('+idx+',\'malla\',this.value)"/></div>' +
+        '<div><label class="lbl">Unidad</label>' +
+          '<select onchange="updatePartida('+idx+',\'unidad\',this.value)">' +
+            ['TONELADAS','SACOS','M³','KILOS'].map(function(u){
+              return '<option'+(p.unidad===u?' selected':'')+'>'+u+'</option>';
+            }).join('') +
+          '</select></div>' +
+        '<div><label class="lbl">Cantidad *</label>' +
+          '<input type="number" value="'+esc(p.cantidad)+'" placeholder="0" min="0" oninput="updatePartida('+idx+',\'cantidad\',this.value)"/></div>' +
+        '<div><label class="lbl">Precio unitario *</label>' +
+          '<input type="number" value="'+esc(p.precio)+'" placeholder="0.00" min="0" oninput="updatePartida('+idx+',\'precio\',this.value)"/></div>' +
+      '</div>' + imp;
+    c.appendChild(d);
+  });
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// SUMMARY
+// ─────────────────────────────────────────────────────────────────────────────
+function buildSummary() {
+  var valid = validItems();
+  var totals = calcTotals(valid);
+  var f = function(id){ return (document.getElementById(id)||{}).value||''; };
+
+  var rows = valid.map(function(p, i) {
+    return '<tr><td>'+(i+1)+'</td><td>'+p.descripcion+'</td><td>'+(p.malla||'—')+'</td>' +
+      '<td>'+p.cantidad+'</td><td>'+p.unidad+'</td>' +
+      '<td>'+fmt(p.precio)+'</td><td>'+fmt(parseFloat(p.cantidad)*parseFloat(p.precio))+'</td></tr>';
+  }).join('');
+
+  document.getElementById('summary-content').innerHTML =
+    '<div class="summary-box">' +
+      '<div class="summary-name">'+(f('cliente')||'—')+'</div>' +
+      '<div class="summary-grid">' +
+        '<div><b>Contacto:</b> '+(f('contacto')||'—')+'</div>' +
+        '<div><b>Teléfono:</b> '+(f('telefono')||'—')+'</div>' +
+        '<div><b>Email:</b> '+(f('email')||'—')+'</div>' +
+        '<div><b>Entrega:</b> '+(f('cdEntrega')||'—')+'</div>' +
+        '<div><b>Fecha:</b> '+(f('fecha')||'—')+'</div>' +
+        '<div><b>Pago:</b> '+(f('tPago')||'—')+'</div>' +
+      '</div></div>' +
+    '<table class="items-table"><thead><tr>' +
+      '<th>#</th><th>Descripción</th><th>Malla</th><th>Cant.</th><th>Unidad</th><th>Precio</th><th>Importe</th>' +
+    '</tr></thead><tbody>'+(rows||'<tr><td colspan="7" style="color:#999;padding:12px">Sin productos</td></tr>')+'</tbody></table>' +
+    '<div class="totals-box">' +
+      '<div class="totals-row"><span>Subtotal</span><span>'+fmt(totals.subtotal)+'</span></div>' +
+      '<div class="totals-row"><span>Descuento ('+totals.desc+'%)</span><span>'+(totals.descAmt>0?'-'+fmt(totals.descAmt):'—')+'</span></div>' +
+      '<div class="totals-row"><span>Subtotal c/desc.</span><span>'+fmt(totals.subAfter)+'</span></div>' +
+      '<div class="totals-row"><span>IVA (16%)</span><span>'+fmt(totals.iva)+'</span></div>' +
+      '<div class="totals-row"><span>TOTAL</span><span>'+fmt(totals.total)+'</span></div>' +
+    '</div>' +
+    (f('notas') ? '<p style="font-size:12px;color:#555;margin-top:8px"><b>Notas:</b> '+f('notas')+'</p>' : '');
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// HELPERS
+// ─────────────────────────────────────────────────────────────────────────────
+function validItems() {
+  return partidas.filter(function(p){ return p.descripcion && p.cantidad && p.precio; });
+}
+
+function calcTotals(valid) {
+  var subtotal = valid.reduce(function(s,p){ return s + parseFloat(p.cantidad)*parseFloat(p.precio); }, 0);
+  var desc     = parseFloat((document.getElementById('descuento')||{}).value || 0);
+  var descAmt  = subtotal * (desc/100);
+  var subAfter = subtotal - descAmt;
+  var iva      = subAfter * 0.16;
+  return { subtotal:subtotal, desc:desc, descAmt:descAmt, subAfter:subAfter, iva:iva, total:subAfter+iva };
+}
+
+function fmt(n) {
+  return '$' + Number(n||0).toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+
+function esc(s) { return String(s||'').replace(/"/g,'&quot;'); }
+
+function showToast(msg) {
+  var t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(function(){ t.classList.remove('show'); }, 3000);
+}
+
+function gv(id){ return ((document.getElementById(id)||{}).value||'').trim(); }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// PDF
+// ─────────────────────────────────────────────────────────────────────────────
+function makePDF() {
+  document.getElementById('loading-overlay').style.display = 'flex';
+  loadJsPDF(function() {
+    try {
+      buildPDF();
+      showToast('✅ PDF descargado correctamente');
+    } catch(e) {
+      showToast('❌ Error: ' + e.message);
+      console.error(e);
+    }
+    document.getElementById('loading-overlay').style.display = 'none';
+  });
+}
+
+function buildPDF() {
+  var jsPDF = window.jspdf.jsPDF;
+  var doc = new jsPDF({ orientation:'portrait', unit:'mm', format:'letter' });
+
+  var W=215.9, H=279.4, ML=12, MR=12, CW=215.9-24;
+  var TR=[42,172,160], TD=[26,122,117], TDD=[13,77,74];
+
+  var valid = validItems();
+  var totals = calcTotals(valid);
+
+  // ── WATERMARK ──────────────────────────────────────────────────────────────
+  var wxc=W+5, wyc=H*0.60;
+  var wR=[[TD,55],[TR,40],[[17,17,17],27],[TR,17],[[255,255,255],10]];
+  var wA=[0.08,0.09,0.06,0.07,0.05];
+  wR.forEach(function(cr,i){
+    doc.setFillColor.apply(doc,cr[0]);
+    doc.setGState(doc.GState({opacity:wA[i]}));
+    doc.circle(wxc,wyc,cr[1],'F');
+  });
+  doc.setGState(doc.GState({opacity:1}));
+
+  // ── FOOTER ─────────────────────────────────────────────────────────────────
+  var barY=H-9;
+  [[TDD,0,.25],[TD,.25,.40],[[26,138,132],.40,.55],[TR,.55,.70],[[94,204,198],.70,.85],[[168,232,228],.85,1]].forEach(function(s){
+    doc.setFillColor.apply(doc,s[0]);
+    doc.rect(s[1]*W,barY,(s[2]-s[1])*W,2.5,'F');
+  });
+  doc.setGState(doc.GState({opacity:1}));
+  doc.setFontSize(6.2); doc.setTextColor(80,80,80);
+  doc.text('KM 5+500 CARRETERA FEDERAL ALVARADO LERDO  |  COLONIA CHOCOTAN. ALVARADO, VERACRUZ  |  C.P 95250  |  TEL: 2294501291',
+    W/2, barY+5.5, {align:'center'});
+
+  // ── HEADER ─────────────────────────────────────────────────────────────────
+  var y=12;
+  var lx=ML+13, ly=y+13;
+  [[TD,13],[TR,9.5],[[17,17,17],6.5],[TR,4]].forEach(function(cr){
+    doc.setFillColor.apply(doc,cr[0]); doc.circle(lx,ly,cr[1],'F');
+  });
+  doc.setFillColor(255,255,255); doc.circle(lx,ly,2,'F');
+  doc.setFont('helvetica','bold'); doc.setFontSize(7); doc.setTextColor(255,255,255);
+  doc.text('sm',lx,ly+2.2,{align:'center'});
+  [[42,172,160],[94,204,198],[168,232,228],[200,200,200]].forEach(function(c,i){
+    doc.setFillColor.apply(doc,c); doc.circle(ML+29,y+5+i*6,2,'F');
+  });
+  doc.setFillColor.apply(doc,TR); doc.rect(ML+33,y+2,1,22,'F');
+  doc.setFont('helvetica','bold'); doc.setFontSize(13.5); doc.setTextColor.apply(doc,TD);
+  doc.text('ISRAEL MARTÍNEZ PARADA',ML+37,y+9);
+  doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(70,70,70);
+  doc.text('Venta de Arena Sílica para Filtros, Sandblast',ML+37,y+15);
+  doc.text('y Canchas de Pasto Sintético',ML+37,y+19.5);
+  doc.setFont('helvetica','bold'); doc.setFontSize(8.5); doc.setTextColor.apply(doc,TR);
+  doc.text('RFC: MAPI901209T7A',ML+37,y+26);
+  y+=31;
+
+  doc.setDrawColor.apply(doc,TR); doc.setLineWidth(0.8); doc.line(ML,y,ML+CW,y);
+  doc.setLineWidth(0.3); doc.setDrawColor(168,232,228); doc.line(ML,y+1.5,ML+CW,y+1.5);
+  y+=6;
+
+  doc.setFillColor.apply(doc,TR); doc.roundedRect(ML,y,28,7,1.5,1.5,'F');
+  doc.setFont('helvetica','bold'); doc.setFontSize(8); doc.setTextColor(255,255,255);
+  doc.text('Cotización',ML+14,y+4.8,{align:'center'});
+  y+=11;
+
+  // ── CLIENT TABLE ───────────────────────────────────────────────────────────
+  var cc=[18,32,32,22,28];
+  function drawHdr(labels,y0){
+    doc.setFillColor.apply(doc,TR); doc.rect(ML,y0,CW,6,'F');
+    doc.setFont('helvetica','bold'); doc.setFontSize(7); doc.setTextColor(255,255,255);
+    var x=ML;
+    labels.forEach(function(l,i){ doc.text(l,x+cc[i]/2,y0+4.2,{align:'center'}); x+=cc[i]; });
+  }
+  function drawRow(vals,y0,h){
+    h=h||7;
+    doc.setDrawColor(187,187,187); doc.setLineWidth(0.3);
+    doc.setFont('helvetica','normal'); doc.setFontSize(7.5); doc.setTextColor(30,30,30);
+    var x=ML;
+    vals.forEach(function(v,i){
+      doc.setFillColor(255,255,255); doc.rect(x,y0,cc[i],h,'FD');
+      doc.text(String(v||''),x+cc[i]/2,y0+4.5,{align:'center',maxWidth:cc[i]-2}); x+=cc[i];
+    });
+  }
+
+  drawHdr(['','Cliente','Contacto','Fecha','Cd. Entrega'],y); y+=6;
+  drawRow(['',gv('cliente'),gv('contacto'),gv('fecha'),gv('cdEntrega')],y); y+=7;
+  drawHdr(['Teléfono','Dirección','Email','Elaboró','T. Pago'],y); y+=6;
+  drawRow([gv('telefono'),gv('direccion'),gv('email'),gv('elaboro')||'C.P.C.',gv('tPago')],y); y+=9;
+
+  // ── ITEMS TABLE ────────────────────────────────────────────────────────────
+  var ic=[12,13,42,17,22,20,20];
+  var totalW=ic.reduce(function(a,b){return a+b;},0);
+  var sc=ic.map(function(w){return w*(CW/totalW);});
+
+  function drawIHdr(labels,y0){
+    doc.setFillColor.apply(doc,TR); doc.rect(ML,y0,CW,6,'F');
+    doc.setFont('helvetica','bold'); doc.setFontSize(6.5); doc.setTextColor(255,255,255);
+    var x=ML;
+    labels.forEach(function(l,i){ doc.text(l,x+sc[i]/2,y0+4,{align:'center'}); x+=sc[i]; });
+  }
+  function drawIRow(vals,y0,even){
+    var rh=6.2;
+    doc.setFillColor.apply(doc,even?[232,248,247]:[255,255,255]);
+    doc.rect(ML,y0,CW,rh,'F');
+    doc.setDrawColor(187,187,187); doc.setLineWidth(0.25);
+    doc.setFont('helvetica','normal'); doc.setFontSize(7); doc.setTextColor(30,30,30);
+    var x=ML;
+    vals.forEach(function(v,i){
+      doc.rect(x,y0,sc[i],rh,'S');
+      doc.text(String(v||''),x+sc[i]/2,y0+3.9,{align:'center',maxWidth:sc[i]-1.5}); x+=sc[i];
+    });
+    return rh;
+  }
+
+  drawIHdr(['Partida','Malla','Descripción','Cantidad','Unidad','Precio Unit','Importe'],y); y+=6;
+
+  var fillerCount=Math.max(9-valid.length,0);
+  valid.forEach(function(p,i){
+    var imp=parseFloat(p.cantidad)*parseFloat(p.precio);
+    y+=drawIRow([i+1,p.malla,p.descripcion,p.cantidad,p.unidad,fmt(p.precio),fmt(imp)],y,i%2===1);
+  });
+  for(var i=0;i<fillerCount;i++){
+    y+=drawIRow(['','','','','','',''],y,(valid.length+i)%2===1);
+  }
+  y+=4;
+
+  // ── TOTALS ─────────────────────────────────────────────────────────────────
+  var notesW=CW-58, totX=ML+notesW+2, tw1=30, tw2=26;
+  var notas=gv('notas');
+  if(notas){ doc.setFont('helvetica','bold'); doc.setFontSize(7.5); doc.setTextColor(30,30,30); doc.text('NOTAS: '+notas,ML,y+4,{maxWidth:notesW}); }
+
+  var ty=y;
+  [['Subtotal',fmt(totals.subtotal)],
+   ['Descuento '+(totals.desc>0?totals.desc+'%':''),totals.descAmt>0?'-'+fmt(totals.descAmt):''],
+   ['Subtotal c/desc.',fmt(totals.subAfter)],
+   ['IVA (16%)',fmt(totals.iva)]
+  ].forEach(function(row){
+    doc.setFillColor(245,245,245); doc.rect(totX,ty,tw1+tw2,6,'F');
+    doc.setDrawColor(187,187,187); doc.setLineWidth(0.3); doc.rect(totX,ty,tw1+tw2,6,'S');
+    doc.setFont('helvetica','bold'); doc.setFontSize(7); doc.setTextColor(30,30,30);
+    doc.text(row[0],totX+tw1-1,ty+4.2,{align:'right'});
+    doc.setFont('helvetica','normal'); doc.text(row[1],totX+tw1+tw2-1,ty+4.2,{align:'right'});
+    ty+=6;
+  });
+  doc.setFillColor(208,240,238); doc.rect(totX,ty,tw1+tw2,7,'F');
+  doc.setDrawColor.apply(doc,TR); doc.setLineWidth(0.5); doc.rect(totX,ty,tw1+tw2,7,'S');
+  doc.setFont('helvetica','bold'); doc.setFontSize(8); doc.setTextColor.apply(doc,TD);
+  doc.text('Valor total',totX+tw1-1,ty+4.8,{align:'right'});
+  doc.text(fmt(totals.total),totX+tw1+tw2-1,ty+4.8,{align:'right'});
+
+  var nombre=(gv('cliente')||'CLIENTE').replace(/\s+/g,'_').toUpperCase();
+  doc.save('COTIZACION_'+nombre+'.pdf');
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// INIT
+// ─────────────────────────────────────────────────────────────────────────────
+addPartida();
+updateBar();
+if('serviceWorker' in navigator){ navigator.serviceWorker.register('./sw.js').catch(function(){}); }
+</script>
+</body>
+</html>
